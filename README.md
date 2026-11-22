@@ -235,6 +235,9 @@ le seul rôle `CINE_CLUB_ROLE_SEANCES_CINE_ID`.
   fois par dimanche (date persistée dans `data-store/cine-club-rappel-hebdo.json`) ;
   si le bot était éteint à 18h, il part au redémarrage avant minuit. Rien
   n'est posté s'il n'y a aucune séance à venir. Inactif sans la variable.
+- `/rappel-programme` (Admin ou rôle Modo `MOD_ROLE_ID`) envoie ce même rappel
+  immédiatement, en dehors du dimanche. N'affecte pas le rappel automatique
+  (la date persistée n'est pas modifiée).
 - Rappels des séances : un seul rappel, **1h avant** la séance, dans le salon
   de l'annonce (le rappel de la veille a été supprimé ; ceux encore
   persistés sont ignorés).

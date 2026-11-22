@@ -6,6 +6,7 @@ const cine = require('./commands/cine');
 const historique = require('./commands/historique');
 const helpCine = require('./commands/help-cine');
 const programmeCine = require('./commands/programme-cine');
+const rappelProgramme = require('./commands/rappel-programme');
 const supprimerSeance = require('./commands/supprimer-seance');
 const { demarrerSchedulerProgramme } = require('./programme/service');
 const { demarrerSchedulerRappelHebdo } = require('./programme/rappel-hebdo');
@@ -20,7 +21,7 @@ const { handleCloreVoteButton, demarrerSchedulerVotes, PREFIXE_CLORE } = require
 
 module.exports = {
   name: 'cine-club',
-  commands: [search, add, list, deleteWatchlist, cine, historique, helpCine, programmeCine, supprimerSeance],
+  commands: [search, add, list, deleteWatchlist, cine, historique, helpCine, programmeCine, rappelProgramme, supprimerSeance],
 
   // Boutons persistants sur les annonces (carte séance) /cine — survivent à
   // un redémarrage du bot puisqu'ils sont dispatchés par préfixe de customId

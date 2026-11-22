@@ -40,11 +40,16 @@ function rolesAMentionner(annonces) {
   return ids.filter(Boolean);
 }
 
+/**
+ * Envoie le rappel dans "la-discute". Utilisé par le tick du dimanche et par
+ * /rappel-programme (envoi manuel). Renvoie le nombre de séances annoncées
+ * (0 = rien posté car aucune séance à venir).
+ */
 async function envoyerRappelHebdo(client) {
   const { annonces, buffers } = await genererImagesProgramme();
   if (annonces.length === 0) {
-    console.log('[SEANCES-CINE][RAPPEL-HEBDO] Aucune séance à venir, pas de rappel cette semaine.');
-    return;
+    console.log('[SEANCES-CINE][RAPPEL-HEBDO] Aucune séance à venir, pas de rappel envoyé.');
+    return 0;
   }
 
   const fichiers = buffers
@@ -61,6 +66,7 @@ async function envoyerRappelHebdo(client) {
 
   const channel = await client.channels.fetch(config.cineClub.channelDiscuteId);
   await channel.send({ flags: MessageFlags.IsComponentsV2, components, files: fichiers });
+  return annonces.length;
 }
 
 /**
@@ -91,4 +97,4 @@ function demarrerSchedulerRappelHebdo(client) {
   }, INTERVALLE_MS);
 }
 
-module.exports = { demarrerSchedulerRappelHebdo };
+module.exports = { demarrerSchedulerRappelHebdo, envoyerRappelHebdo };

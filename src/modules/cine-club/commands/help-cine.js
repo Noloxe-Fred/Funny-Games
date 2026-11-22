@@ -56,6 +56,13 @@ const COMMANDES = [
       'Publie le programme en image (séances annoncées pas encore diffusées) dans le salon dédié. ' +
       'À lancer la première fois ou en cas de bug : ensuite il se met à jour tout seul.',
   },
+  {
+    nom: '/rappel-programme',
+    acces: 'Admin ou rôle Modérateur',
+    description:
+      'Envoie tout de suite dans la-discute le rappel du programme (images + mention des rôles), ' +
+      'comme celui du dimanche 18h. Ne change rien au rappel automatique.',
+  },
 ];
 
 module.exports = {
