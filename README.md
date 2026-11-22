@@ -231,7 +231,7 @@ le seul rôle `CINE_CLUB_ROLE_SEANCES_CINE_ID`.
   posté dans `CINE_CLUB_CHANNEL_DISCUTE_ID` (« la-discute ») avec mention de
   `CINE_CLUB_ROLE_SEANCES_CINE_ID` s'il y a une séance à venir et de
   `STREAM_ROLE_ID` s'il y a un stream à venir, et la ligne « Le programme de la
-  semaine sur HHE. » sous les images (un message Components V2). Une seule
+  semaine sur FG. » sous les images (un message Components V2). Une seule
   fois par dimanche (date persistée dans `data-store/cine-club-rappel-hebdo.json`) ;
   si le bot était éteint à 18h, il part au redémarrage avant minuit. Rien
   n'est posté s'il n'y a aucune séance à venir. Inactif sans la variable.

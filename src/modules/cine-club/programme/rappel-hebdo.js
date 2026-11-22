@@ -23,7 +23,7 @@ const { genererImagesProgramme } = require('./service');
 const INTERVALLE_MS = 60 * 1000;
 const JOUR = 0; // dimanche
 const HEURE = 18;
-const TEXTE = 'Le programme de la semaine sur HHE.';
+const TEXTE = 'Le programme de la semaine sur FG.';
 // Limite Discord d'une galerie.
 const MAX_IMAGES = 10;
 
