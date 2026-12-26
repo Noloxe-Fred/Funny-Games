@@ -323,7 +323,8 @@ Annonce un stream sur [la chaîne Twitch](https://www.twitch.tv/funny_games_disc
 sur le modèle de la branche « Séance Libre » de `/cine`.
 
 - `/stream jeu` (admin ou rôle streamer, depuis n'importe quel salon) : recherche du
-  jeu, choix du jeu, du jour (3 prochaines semaines), de l'heure (20h30 par
+  jeu, choix du jeu, de la personne qui stream (sélecteur de membres du serveur ou
+  « C'est moi »), du jour (3 prochaines semaines), de l'heure (20h30 par
   défaut) et du message. Publie une carte Components V2 dans `STREAM_CHANNEL_ID`
   en mentionnant `STREAM_ROLE_ID`, avec lien Twitch, bouton « Je serai présent »,
   fiche du jeu, lien et démarrage de l'event.
@@ -332,7 +333,7 @@ sur le modèle de la branche « Séance Libre » de `/cine`.
 - `/supprimer-stream` (admin ou rôle streamer) : retire annonce, event, rappel, présences
   et place au programme.
 - **Programme en image** : les streams y figurent aux côtés des séances, triés
-  par date, avec l'étiquette « Jeu vidéo », y compris dans le rappel du dimanche.
+  par date, avec l'étiquette « Jeu vidéo » et « Stream par <pseudo> », y compris dans le rappel du dimanche.
   Ils n'apparaissent ni dans `/supprimer-seance` ni dans l'historique.
 - **Steam** (source principale) : API de la boutique, sans clé, non documentée
   officiellement. Le résumé est en français si l'éditeur l'a traduit, sinon en

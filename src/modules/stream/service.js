@@ -7,6 +7,7 @@ const {
   MessageFlags,
   SeparatorSpacingSize,
   StringSelectMenuBuilder,
+  UserSelectMenuBuilder,
 } = require('discord.js');
 const { requireStreamerRole } = require('../../core/permissions');
 const cineStore = require('../cine-club/store');
@@ -46,6 +47,7 @@ function buildStreamContainer({
   sessionKey,
   dateSeance,
   fiche,
+  streamer = null, // absent des annonces postées avant l'ajout du choix
   presentsCount = 0,
   presentsList = [],
   mention = '',
@@ -63,8 +65,10 @@ function buildStreamContainer({
   const dateCourte = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(dateSeance);
   const presentsLabel = `${presentsCount} présent${presentsCount > 1 ? 's' : ''}`;
 
+  const ligneStreamer = streamer ? `🎙️ Stream par <@${streamer.id}>\n` : '';
+
   container.addTextDisplayComponents((t) =>
-    t.setContent(`# ${heure}\n${jour} ${dateCourte}\n📺 [Sur notre chaîne Twitch](${TWITCH_URL})   ·   👥 ${presentsLabel}`)
+    t.setContent(`# ${heure}\n${jour} ${dateCourte}\n${ligneStreamer}📺 [Sur notre chaîne Twitch](${TWITCH_URL})   ·   👥 ${presentsLabel}`)
   );
 
   if (presentsList.length > 0) {
@@ -159,6 +163,38 @@ async function choisirJeu(interaction, message, resultats) {
 }
 
 /**
+ * Demande qui stream : sélecteur Discord des membres du serveur (avec
+ * recherche), ou raccourci « C'est moi ». Renvoie { id, nom } (nom = pseudo
+ * serveur, utilisé par le programme en image), ou `null` après timeout
+ * (message d'erreur déjà posté dans `message`).
+ */
+async function demanderStreamer(interaction, message) {
+  await interaction.editReply({
+    content: '🎙️ Qui stream ?',
+    components: [
+      new ActionRowBuilder().addComponents(
+        new UserSelectMenuBuilder().setCustomId('stream_streamer').setPlaceholder('Choisis un membre du serveur')
+      ),
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('stream_streamer_moi').setLabel("🙋 C'est moi").setStyle(ButtonStyle.Primary)
+      ),
+    ],
+  });
+
+  try {
+    const choix = await attendreClic(message, interaction.user.id, ['stream_streamer', 'stream_streamer_moi']);
+    await choix.deferUpdate();
+    const moi = choix.customId === 'stream_streamer_moi';
+    const user = moi ? choix.user : choix.users.first();
+    const membre = moi ? choix.member : choix.members.get(user.id);
+    return { id: user.id, nom: membre?.displayName ?? user.displayName };
+  } catch {
+    await interaction.editReply({ content: '⌛ Temps écoulé, commande annulée.', components: [] });
+    return null;
+  }
+}
+
+/**
  * Programme le rappel H-1 dans le store de cine-club, dont le scheduler envoie
  * tous les rappels. Pas de programmerRappels() ici : ses ids reposent sur la
  * seule date, et un stream à la même heure qu'une séance entrerait en
@@ -205,6 +241,7 @@ async function handlePresenceButton(interaction) {
     sessionKey,
     dateSeance: new Date(annonce.dateSeance),
     fiche: annonce.fiche,
+    streamer: annonce.streamer,
     presentsCount: count,
     presentsList: cineStore.getPresenceList(sessionKey),
     mention: annonce.mention,
@@ -251,6 +288,7 @@ module.exports = {
   TWITCH_URL,
   buildStreamContainer,
   choisirJeu,
+  demanderStreamer,
   programmerRappel,
   handlePresenceButton,
   handleStartEventButton,

@@ -12,7 +12,7 @@ const { atHeure, formatJourFr } = require('../../cine-club/dateUtils');
 const { rafraichirProgramme } = require('../../cine-club/programme/service');
 const { rechercherJeux } = require('../jeux');
 const store = require('../store');
-const { TWITCH_URL, buildStreamContainer, choisirJeu, programmerRappel } = require('../service');
+const { TWITCH_URL, buildStreamContainer, choisirJeu, demanderStreamer, programmerRappel } = require('../service');
 
 const DUREE_EVENT_MS = 180 * 60 * 1000;
 
@@ -43,6 +43,9 @@ module.exports = {
 
     const fiche = await choisirJeu(interaction, message, resultats);
     if (!fiche) return; // message d'erreur/timeout déjà posté par choisirJeu
+
+    const streamer = await demanderStreamer(interaction, message);
+    if (!streamer) return; // message d'erreur/timeout déjà posté par demanderStreamer
 
     const jourChoisi = await demanderJour(interaction, message);
     if (!jourChoisi) return; // message d'erreur/timeout déjà posté par demanderJour
@@ -90,6 +93,7 @@ module.exports = {
       dateSeance: dateSeance.toISOString(),
       channelId,
       fiche,
+      streamer,
       mention,
       annonceTexte,
       roleId,
@@ -101,13 +105,19 @@ module.exports = {
       sessionKey,
       dateSeance,
       fiche,
+      streamer,
       mention,
       annonceTexte,
       guildId: interaction.guild.id,
       eventId,
     });
 
-    const messageAnnonce = await salonAnnonce.send({ flags: MessageFlags.IsComponentsV2, components: [container] });
+    const messageAnnonce = await salonAnnonce.send({
+      flags: MessageFlags.IsComponentsV2,
+      components: [container],
+      // La mention du streamer affiche son pseudo, sans le notifier.
+      allowedMentions: { parse: ['roles', 'everyone'] },
+    });
     store.majAnnonce(sessionKey, { messageId: messageAnnonce.id });
 
     programmerRappel({ sessionKey, channelId, roleId, titre: fiche.titre, dateSeance });

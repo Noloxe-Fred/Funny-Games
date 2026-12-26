@@ -480,10 +480,19 @@ function dessinerTexte(ctx, seance, y0) {
   ctx.fillRect(x, y0 + 60, largeurLibelle, 32);
   ctx.fillStyle = P.fond;
   texteEspace(ctx, libelle, x + 12, y0 + 84, 3);
+  let xSuite = x + largeurLibelle + 14;
+  ctx.font = '17px "Space Mono"';
   if (seance.annee) {
-    ctx.font = '17px "Space Mono"';
     ctx.fillStyle = P.second;
-    ctx.fillText(seance.annee, x + largeurLibelle + 14, y0 + 83);
+    ctx.fillText(seance.annee, xSuite, y0 + 83);
+    xSuite += ctx.measureText(seance.annee).width + 14;
+  }
+
+  // Qui stream (jeux vidéo), sur la même ligne
+  const streamer = seance.streamer ? nettoyerPseudo(seance.streamer) : '';
+  if (streamer) {
+    ctx.fillStyle = P.fluo;
+    ctx.fillText(tronquerLigne(ctx, `STREAM PAR ${streamer}`, x + COL_TEXTE_W - xSuite), xSuite, y0 + 83);
   }
 
   // Titre : 2 lignes max, réduit tant qu'il est tronqué
@@ -532,6 +541,26 @@ function dessinerTexte(ctx, seance, y0) {
   decouperLignes(ctx, seance.synopsis || '', COL_TEXTE_W, maxLignes).forEach((ligne, i) => {
     ctx.fillText(ligne, x, debut + 8 + i * 28);
   });
+}
+
+/**
+ * Pseudo Discord dessinable par nos polices : lettres décoratives ramenées à
+ * des lettres normales, emojis retirés.
+ */
+function nettoyerPseudo(nom) {
+  return nom
+    .normalize('NFKC')
+    .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u200d\ufe0f]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Texte sur une ligne, coupé au caractère près avec « … » s'il déborde. */
+function tronquerLigne(ctx, texte, maxLargeur) {
+  if (ctx.measureText(texte).width <= maxLargeur) return texte;
+  const chars = [...texte];
+  while (chars.length && ctx.measureText(`${chars.join('')}…`).width > maxLargeur) chars.pop();
+  return `${chars.join('').trimEnd()}…`;
 }
 
 /** Ticket de date incliné, liseré vert fluo lumineux. */
@@ -656,7 +685,7 @@ async function rendrePage(seances, { premiere, derniere, indexDepart }) {
  * par image. Toujours au moins une image (en-tête + message "aucune
  * séance" si la liste est vide).
  *
- * Chaque séance : { titre, type, annee, synopsis, episodes, jour, numero,
+ * Chaque séance : { titre, type, annee, streamer, synopsis, episodes, jour, numero,
  * mois, heure, afficheBuffer } — `episodes` ({ entete, lignes }, séances
  * séries) remplace le synopsis s'il est présent.
  */

@@ -76,7 +76,7 @@ const LIBELLES_TYPE = { movie: 'Film', tv: 'Série', game: 'Jeu vidéo' };
 // doit aussi régénérer l'image.
 function signature(annonces) {
   return JSON.stringify(
-    annonces.map((a) => [a.sessionKey, a.dateSeance, a.fiche && a.fiche.titre, a.fiche && a.fiche.posterUrl, a.episodes || null])
+    annonces.map((a) => [a.sessionKey, a.dateSeance, a.fiche && a.fiche.titre, a.fiche && a.fiche.posterUrl, a.episodes || null, a.streamer?.nom || null])
   );
 }
 
@@ -120,6 +120,7 @@ async function preparerSeances(annonces) {
       titre: a.fiche.titre,
       type: LIBELLES_TYPE[a.mediaType] || 'Film',
       annee: a.fiche.dateSortie ? a.fiche.dateSortie.slice(0, 4) : null,
+      streamer: a.streamer?.nom || null,
       synopsis: a.fiche.overview || '',
       episodes: preparerEpisodes(a.episodes),
       ...partiesDate(new Date(a.dateSeance)),
