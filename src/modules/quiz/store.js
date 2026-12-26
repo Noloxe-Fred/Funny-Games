@@ -76,9 +76,16 @@ function getNomsTrouveurs(roundId) {
  */
 function getGagnants(roundId) {
   const data = getToutesLesTentatives();
-  const entrees = Object.values(data[roundId] || {}).filter((e) => e.found);
+  const entrees = Object.entries(data[roundId] || {}).filter(([, e]) => e.found);
   return entrees
-    .map((e) => ({ tag: e.tag, stage: e.found.stage, points: e.found.points, tentatives: e.found.tentatives }))
+    .map(([userId, e]) => ({
+      userId,
+      tag: e.tag,
+      displayName: e.displayName,
+      stage: e.found.stage,
+      points: e.found.points,
+      tentatives: e.found.tentatives,
+    }))
     .sort((a, b) => b.points - a.points || a.tentatives - b.tentatives);
 }
 
@@ -103,10 +110,11 @@ function getEtatCycle() {
   return jsonStore.read(NS_SCORES, { cycleRoundCount: 0, scores: {} });
 }
 
-function ajouterPoints(userId, tag, points) {
+function ajouterPoints(userId, tag, displayName, points) {
   const data = getEtatCycle();
   if (!data.scores[userId]) data.scores[userId] = { tag, points: 0 };
   data.scores[userId].tag = tag;
+  data.scores[userId].displayName = displayName;
   data.scores[userId].points += points;
   jsonStore.write(NS_SCORES, data);
 }
@@ -124,7 +132,9 @@ function incrementerCycle() {
 
 function getClassement() {
   const { scores } = getEtatCycle();
-  return Object.values(scores).sort((a, b) => b.points - a.points);
+  return Object.entries(scores)
+    .map(([userId, s]) => ({ userId, ...s }))
+    .sort((a, b) => b.points - a.points);
 }
 
 function reinitialiserCycle() {

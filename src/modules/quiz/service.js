@@ -11,6 +11,7 @@ const {
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
+  escapeMarkdown,
 } = require('discord.js');
 const config = require('../../config');
 const { requireAnyRole } = require('../../core/permissions');
@@ -151,7 +152,7 @@ function construireContainerManche(session, { mention = '', nbReponses = 0, trou
   );
   container.addTextDisplayComponents((t) => t.setContent(`-# ${formaterCompteurReponses(nbReponses)}`));
   if (trouveurs.length > 0) {
-    container.addTextDisplayComponents((t) => t.setContent(`✅ **Déjà trouvé par :** ${trouveurs.join(', ')}`));
+    container.addTextDisplayComponents((t) => t.setContent(`✅ **Déjà trouvé par :** ${trouveurs.map((nom) => escapeMarkdown(nom)).join(', ')}`));
   }
   separateur(container);
 
@@ -185,7 +186,12 @@ async function posterCarteManche(channel, session, buffer) {
     nbReponses: store.compterReponses(session.roundId),
     trouveurs: store.getNomsTrouveurs(session.roundId),
   });
-  const message = await channel.send({ flags: MessageFlags.IsComponentsV2, components: [container], files: [attachment] });
+  const message = await channel.send({
+    flags: MessageFlags.IsComponentsV2,
+    components: [container],
+    files: [attachment],
+    allowedMentions: mentionsAutorisees(),
+  });
   store.setSession({ ...session, messageId: message.id });
 }
 
@@ -206,9 +212,31 @@ async function majCarteManche(client, session) {
   await message.edit({ components: [container] });
 }
 
+/**
+ * Ajoute à chaque entrée (gagnants, classement) le `pseudo` à afficher :
+ * pseudo serveur actuel, sinon celui enregistré au moment de la réponse
+ * (membre parti), sinon le tag (scores enregistrés avant l'ajout du pseudo).
+ */
+async function ajouterPseudos(guild, entrees) {
+  return Promise.all(
+    entrees.map(async (e) => {
+      const membre = await guild.members.fetch(e.userId).catch(() => null);
+      return { ...e, pseudo: escapeMarkdown(membre?.displayName || e.displayName || e.tag) };
+    })
+  );
+}
+
+/**
+ * Seul le rôle du quiz peut être pingué : les pseudos affichés sur les cartes
+ * sont du texte libre.
+ */
+function mentionsAutorisees() {
+  return { parse: [], roles: config.roles.quizPingRoleId ? [config.roles.quizPingRoleId] : [] };
+}
+
 function formaterLigneGagnant(g) {
   return (
-    `🏅 **${g.tag}** — palier ${g.stage}/4, +${g.points} point${g.points > 1 ? 's' : ''} ` +
+    `🏅 **${g.pseudo}** — palier ${g.stage}/4, +${g.points} point${g.points > 1 ? 's' : ''} ` +
     `(${g.tentatives} tentative${g.tentatives > 1 ? 's' : ''})`
   );
 }
@@ -261,7 +289,7 @@ function construireContainerReveal(session, buffer, gagnants, { mention = '', nb
 function construireContainerPalmares(classement) {
   const lignes =
     classement.length > 0
-      ? classement.map((c, i) => `${i + 1}. **${c.tag}** — ${c.points} point${c.points > 1 ? 's' : ''}`).join('\n')
+      ? classement.map((c, i) => `${i + 1}. **${c.pseudo}** — ${c.points} point${c.points > 1 ? 's' : ''}`).join('\n')
       : 'Aucun point marqué sur ce cycle...';
 
   const container = new ContainerBuilder().setAccentColor(COULEUR_QUIZ);
@@ -367,13 +395,18 @@ async function avancerMancheSansVerrou(client, force) {
 
   // --- Palier 4 écoulé -> reveal de la réponse ---
   const bufferNet = await tmdb.telechargerPoster(session.posterUrl);
-  const gagnants = store.getGagnants(session.roundId);
+  const gagnants = await ajouterPseudos(channel.guild, store.getGagnants(session.roundId));
 
   const { container, attachment } = construireContainerReveal(session, bufferNet, gagnants, {
     mention: mentionRoleQuiz(),
     nbReponses: store.compterReponses(session.roundId),
   });
-  await channel.send({ flags: MessageFlags.IsComponentsV2, components: [container], files: [attachment] });
+  await channel.send({
+    flags: MessageFlags.IsComponentsV2,
+    components: [container],
+    files: [attachment],
+    allowedMentions: mentionsAutorisees(),
+  });
 
   store.addUsedTmdbId(session.tmdbId);
   store.clearTentatives(session.roundId);
@@ -382,12 +415,13 @@ async function avancerMancheSansVerrou(client, force) {
   const { cycleRoundCount } = store.incrementerCycle();
 
   if (cycleRoundCount >= NB_MANCHES_PAR_CYCLE) {
-    const classement = store.getClassement();
+    const classement = await ajouterPseudos(channel.guild, store.getClassement());
     const channelReponses = await client.channels.fetch(config.channels.quizResponseId).catch(() => null);
     const cibleChannel = channelReponses || channel;
     await cibleChannel.send({
       flags: MessageFlags.IsComponentsV2,
       components: [construireContainerPalmares(classement)],
+      allowedMentions: { parse: [] },
     });
     store.reinitialiserCycle();
   }
@@ -457,14 +491,15 @@ async function gererSoumissionReponse(interaction) {
   }
 
   const points = 5 - session.stage;
+  // Pseudo serveur si dispo, sinon nom d'affichage global du compte.
+  const pseudo = interaction.member?.displayName ?? interaction.user.displayName;
   store.enregistrerTrouvaille(roundId, interaction.user.id, interaction.user.tag, {
-    // Pseudo serveur si dispo, sinon nom d'affichage global du compte.
-    displayName: interaction.member?.displayName ?? interaction.user.displayName,
+    displayName: pseudo,
     stage: session.stage,
     points,
     tentatives: nbTentatives,
   });
-  store.ajouterPoints(interaction.user.id, interaction.user.tag, points);
+  store.ajouterPoints(interaction.user.id, interaction.user.tag, pseudo, points);
   rafraichirCarte(); // après enregistrerTrouvaille, pour inclure ce joueur dans la liste
 
   await interaction.reply({
@@ -474,11 +509,14 @@ async function gererSoumissionReponse(interaction) {
 
   const channelReponses = await interaction.client.channels.fetch(config.channels.quizResponseId).catch(() => null);
   if (channelReponses) {
-    await channelReponses.send(
-      `🎉 **${interaction.user.tag}** a trouvé la bonne réponse ! ` +
+    await channelReponses.send({
+      content:
+        `🎉 **${escapeMarkdown(pseudo)}** a trouvé la bonne réponse ! ` +
         `(palier ${session.stage}/4 — +${points} point${points > 1 ? 's' : ''} — ` +
-        `en ${nbTentatives} tentative${nbTentatives > 1 ? 's' : ''})`
-    );
+        `en ${nbTentatives} tentative${nbTentatives > 1 ? 's' : ''})`,
+      // Un pseudo est du texte libre : il ne doit pouvoir pinguer personne.
+      allowedMentions: { parse: [] },
+    });
   }
 }
 
