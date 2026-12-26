@@ -63,8 +63,7 @@ src/
       jeux.js                    # recherche combinée : Steam puis IGDB
       steam.js                   # fiches en français (API boutique Steam, sans clé)
       igdb.js                    # optionnel : jeux absents de Steam (jeton Twitch)
-      twitch.js                  # jeton d'application Twitch + appels Helix (partagés)
-      live.js                    # alerte « en live » (vérification chaque minute)
+      twitch.js                  # jeton d'application Twitch (pour IGDB)
       service.js                 # carte V2, boutons, rappel H-1
       store.js                    # annonces (stream-annonces)
       commands/
@@ -319,16 +318,16 @@ galerie**.
 
 ## Stream jeux vidéo
 
-Annonce un stream sur [la chaîne Twitch](https://www.twitch.tv/funny_games_discord),
+Annonce un stream Twitch (sans lien de chaîne : elle varie selon le streamer),
 sur le modèle de la branche « Séance Libre » de `/cine`.
 
 - `/stream jeu` (admin ou rôle streamer, depuis n'importe quel salon) : recherche du
   jeu, choix du jeu, de la personne qui stream (sélecteur de membres du serveur ou
   « C'est moi »), du jour (3 prochaines semaines), de l'heure (20h30 par
   défaut) et du message. Publie une carte Components V2 dans `STREAM_CHANNEL_ID`
-  en mentionnant `STREAM_ROLE_ID`, avec lien Twitch, bouton « Je serai présent »,
+  en mentionnant `STREAM_ROLE_ID`, avec le nom du streamer, bouton « Je serai présent »,
   fiche du jeu, lien et démarrage de l'event.
-- **Event Discord externe** de 3 h dont le lieu est la chaîne Twitch (pas de salon vocal).
+- **Event Discord externe** de 3 h dont le lieu est « Twitch » (pas de salon vocal).
 - **Rappel H-1** avec mention du rôle, envoyé par le scheduler de `cine-club`.
 - `/supprimer-stream` (admin ou rôle streamer) : retire annonce, event, rappel, présences
   et place au programme.
@@ -341,14 +340,6 @@ sur le modèle de la branche « Séance Libre » de `/cine`.
 - **IGDB** (optionnel) : complète les résultats avec ces jeux, résumé en anglais.
   Actif si `TWITCH_CLIENT_ID` et `TWITCH_CLIENT_SECRET` sont renseignés (application
   Twitch).
-- **Alerte « en live »** : chaque minute, le bot interroge l'API Twitch (Helix
-  `/streams`) pour les chaînes de `TWITCH_LIVE_LOGINS` (défaut `funny_games_discord`).
-  Dès qu'un live démarre, il publie une carte (« Le live démarre sur <jeu> ! », titre,
-  jaquette de la catégorie Twitch, aperçu, bouton « Regarder le live ») dans `TWITCH_LIVE_CHANNEL_ID` en mentionnant `TWITCH_LIVE_ROLE_ID`
-  (à défaut : `STREAM_CHANNEL_ID` / `STREAM_ROLE_ID`). L'id du dernier live annoncé
-  par chaîne est persisté (`stream-lives-annonces`) : pas de doublon après un
-  redémarrage. Nécessite `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET`. Polling plutôt
-  qu'EventSub : pas d'URL publique ni de jeton utilisateur à gérer.
 
 ## Quel monstre es-tu ? — `/quiz-monstre`
 

@@ -12,14 +12,14 @@ const { atHeure, formatJourFr } = require('../../cine-club/dateUtils');
 const { rafraichirProgramme } = require('../../cine-club/programme/service');
 const { rechercherJeux } = require('../jeux');
 const store = require('../store');
-const { TWITCH_URL, buildStreamContainer, choisirJeu, demanderStreamer, programmerRappel } = require('../service');
+const { buildStreamContainer, choisirJeu, demanderStreamer, programmerRappel } = require('../service');
 
 const DUREE_EVENT_MS = 180 * 60 * 1000;
 
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('stream')
-    .setDescription('Annonce un stream jeu vidéo sur la chaîne Twitch')
+    .setDescription('Annonce un stream jeu vidéo')
     .addStringOption((option) =>
       option.setName('jeu').setDescription('Titre du jeu à rechercher').setRequired(true).setMaxLength(100)
     ),
@@ -69,6 +69,7 @@ module.exports = {
     }
 
     // Event "externe" : le stream a lieu sur Twitch, pas dans un salon vocal.
+    // Discord exige un lieu : texte neutre, la chaîne varie selon le streamer.
     let eventId = null;
     try {
       const evenement = await interaction.guild.scheduledEvents.create({
@@ -77,7 +78,7 @@ module.exports = {
         scheduledEndTime: new Date(dateSeance.getTime() + DUREE_EVENT_MS),
         privacyLevel: GuildScheduledEventPrivacyLevel.GuildOnly,
         entityType: GuildScheduledEventEntityType.External,
-        entityMetadata: { location: TWITCH_URL },
+        entityMetadata: { location: 'Twitch' },
         description: fiche.overview.slice(0, 950),
       });
       eventId = evenement.id;

@@ -15,7 +15,6 @@ const { attendreClic } = require('../cine-club/service');
 const { formatDateFr } = require('../cine-club/dateUtils');
 const store = require('./store');
 
-const TWITCH_URL = 'https://www.twitch.tv/funny_games_discord';
 const COULEUR_STREAM = 0x9146ff; // violet Twitch
 const MAX_DESCRIPTION = 1000; // les résumés IGDB peuvent être très longs
 const MAX_NOMS_AFFICHES = 25;
@@ -40,7 +39,8 @@ function ligneStats(fiche) {
 
 /**
  * Carte d'annonce Components V2, sur le modèle de la carte séance de /cine :
- * heure en grand, lien vers la chaîne Twitch à la place du salon vocal, puis
+ * heure en grand, streamer à la place du salon vocal (pas de lien : le stream
+ * peut avoir lieu sur différentes chaînes), puis
  * la fiche du jeu et les boutons d'action.
  */
 function buildStreamContainer({
@@ -68,7 +68,7 @@ function buildStreamContainer({
   const ligneStreamer = streamer ? `🎙️ Stream par <@${streamer.id}>\n` : '';
 
   container.addTextDisplayComponents((t) =>
-    t.setContent(`# ${heure}\n${jour} ${dateCourte}\n${ligneStreamer}📺 [Sur notre chaîne Twitch](${TWITCH_URL})   ·   👥 ${presentsLabel}`)
+    t.setContent(`# ${heure}\n${jour} ${dateCourte}\n${ligneStreamer}👥 ${presentsLabel}`)
   );
 
   if (presentsList.length > 0) {
@@ -211,7 +211,7 @@ function programmerRappel({ sessionKey, channelId, roleId, titre, dateSeance }) 
       sessionKey,
       channelId,
       roleId,
-      message: `🎮 Rappel : stream de **${titre}** dans 1h (${formatDateFr(dateSeance)}) ! ${TWITCH_URL}`,
+      message: `🎮 Rappel : stream de **${titre}** dans 1h (${formatDateFr(dateSeance)}) !`,
       sent: false,
     },
   ]);
@@ -285,7 +285,6 @@ async function handleStartEventButton(interaction) {
 }
 
 module.exports = {
-  TWITCH_URL,
   buildStreamContainer,
   choisirJeu,
   demanderStreamer,

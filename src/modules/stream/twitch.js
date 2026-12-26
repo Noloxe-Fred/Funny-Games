@@ -1,10 +1,8 @@
-// Authentification et appels à l'API Twitch, partagés par IGDB (igdb.js) et
-// l'alerte de live (live.js) : les deux utilisent la même application Twitch.
+// Authentification Twitch, utilisée par IGDB (igdb.js).
 
 const config = require('../../config');
 
 const TOKEN_URL = 'https://id.twitch.tv/oauth2/token';
-const HELIX_URL = 'https://api.twitch.tv/helix';
 const MARGE_EXPIRATION_MS = 60 * 1000;
 
 // Jeton d'application Twitch, gardé en mémoire : il dure environ 60 jours et
@@ -54,21 +52,4 @@ async function fetchAuthentifie(construire) {
   return response;
 }
 
-/** GET sur l'API Helix, `params` = liste de paires [clé, valeur] (clés répétables). */
-async function helix(chemin, params = []) {
-  const url = new URL(`${HELIX_URL}/${chemin}`);
-  for (const [cle, valeur] of params) url.searchParams.append(cle, valeur);
-
-  const response = await fetchAuthentifie((valeur) =>
-    fetch(url.toString(), {
-      headers: { 'Client-ID': config.twitch.clientId, Authorization: `Bearer ${valeur}` },
-      signal: AbortSignal.timeout(15000),
-    })
-  );
-  if (!response.ok) {
-    throw new Error(`[TWITCH] Erreur HTTP ${response.status} sur /${chemin}`);
-  }
-  return (await response.json()).data || [];
-}
-
-module.exports = { estConfigure, fetchAuthentifie, helix };
+module.exports = { estConfigure, fetchAuthentifie };
